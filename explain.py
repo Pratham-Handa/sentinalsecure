@@ -1,6 +1,6 @@
 # explain.py  (same folder as app.py + best_threshold.pkl)
 
-import os
+from pathlib import Path
 
 try:
     import pandas as pd
@@ -12,7 +12,7 @@ try:
 except Exception:
     joblib = None
 
-MODEL_PATH = "best_threshold.pkl"
+MODEL_PATH = Path(__file__).with_name("best_threshold.pkl")
 
 model = None
 load_error = None
@@ -25,7 +25,7 @@ if joblib is None:
     load_error = "joblib not installed - cannot load model."
 else:
     try:
-        if os.path.exists(MODEL_PATH):
+        if MODEL_PATH.is_file():
             model = joblib.load(MODEL_PATH)
         else:
             load_error = f"Model file not found at: {MODEL_PATH}"

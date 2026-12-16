@@ -1,5 +1,6 @@
 # Python / Streamlit
 venv/
+.vercel/
 __pycache__/
 *.pyc
 *.pyo
@@ -18,3 +19,4 @@ Thumbs.db
 # Big data (optional – keep only a small sample)
 data/
 *.csv
+!demo_flows.csv

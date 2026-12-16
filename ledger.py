@@ -48,20 +48,22 @@ def _create_genesis_block() -> Dict[str, Any]:
     return core
 
 
-def _ensure_chain_initialized() -> None:
+def _ensure_chain_initialized(chain):
     """
     Lazily create the chain with a genesis block on first use.
     """
-    global _chain
-    if not _chain:
-        _chain.append(_create_genesis_block())
+    if chain is None:
+        chain = _chain
+    if not chain:
+        chain.append(_create_genesis_block())
+    return chain
 
 
 # -------------------------------------------------------
 # Public API
 # -------------------------------------------------------
 
-def add_log(entry: Dict[str, Any]) -> Dict[str, Any]:
+def add_log(entry: Dict[str, Any], *, chain=None) -> Dict[str, Any]:
     """
     Append a new *threat log* entry as a block in the chain.
 
@@ -76,10 +78,9 @@ def add_log(entry: Dict[str, Any]) -> Dict[str, Any]:
 
     Returns the full block (including index, hash, prev_hash, timestamp).
     """
-    _ensure_chain_initialized()
-    global _chain
+    chain = _ensure_chain_initialized(chain)
 
-    last_block = _chain[-1]
+    last_block = chain[-1]
 
     core = {
         "index": last_block["index"] + 1,
@@ -90,11 +91,11 @@ def add_log(entry: Dict[str, Any]) -> Dict[str, Any]:
     }
     core["hash"] = _hash_block_core(core)
 
-    _chain.append(core)
+    chain.append(core)
     return core
 
 
-def verify_chain() -> bool:
+def verify_chain(*, chain=None) -> bool:
     """
     Verify that:
     - each block's stored `hash` matches the recomputed hash of its core data
@@ -102,16 +103,15 @@ def verify_chain() -> bool:
 
     Returns True if the chain is consistent; False if tampering is detected.
     """
-    _ensure_chain_initialized()
-    global _chain
+    chain = _ensure_chain_initialized(chain)
 
     # Chain with only genesis is always valid
-    if len(_chain) <= 1:
+    if len(chain) <= 1:
         return True
 
-    for i in range(1, len(_chain)):
-        current = _chain[i]
-        prev = _chain[i - 1]
+    for i in range(1, len(chain)):
+        current = chain[i]
+        prev = chain[i - 1]
 
         # Recompute hash over core fields
         core = {
@@ -132,10 +132,9 @@ def verify_chain() -> bool:
     return True
 
 
-def get_chain_as_list() -> List[Dict[str, Any]]:
+def get_chain_as_list(*, chain=None) -> List[Dict[str, Any]]:
     """
     Return the whole chain as a list of blocks.
     Useful for displaying in Streamlit or exporting as JSON.
     """
-    _ensure_chain_initialized()
-    return list(_chain)  # return a shallow copy so callers don't modify in place
+    return list(_ensure_chain_initialized(chain))

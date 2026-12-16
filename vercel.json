@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "fastapi",
+  "functions": {
+    "server.py": {
+      "includeFiles": "{app.py,best_threshold.pkl,demo_flows.csv,explain.py,ledger.py}",
+      "maxDuration": 300
+    }
+  }
+}

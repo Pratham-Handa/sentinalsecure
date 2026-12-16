@@ -46,45 +46,36 @@ False alerts = manageable.
 
 ## ⚙️ Run Instructions (Judging Guide)
 
-### 1️⃣ System Requirements
-- Python **3.10 or 3.11 recommended**
-- Git + Stable Internet
+### Run locally
 
-### 2️⃣ Setup
+Use Python 3.12. In Windows PowerShell, run these commands from the repository folder.
 
-```bash
-git clone https://github.com/YOUR_USERNAME/SentinelSecure.git
-cd SentinelSecure
+```powershell
+py -3.12 -m venv venv
+.\venv\Scripts\python.exe -m pip install -r requirements.txt
+.\venv\Scripts\python.exe -m streamlit run app.py
+```
 
-python -m venv venv
-# Windows
-venv\Scripts\
-just write activate
-# Mac/Linux
-source venv/bin/
-just write activate
+Open [the local dashboard](http://localhost:8501) and enter the demo code `sentinel-sec-24`. The dashboard loads four synthetic flows by default. Choose a different module in the sidebar to inspect a single flow or compare how the model responds to changes.
 
+### Deploy on Vercel
 
-the python virtual environment (venv) will open
-navigate back to the folder containing app.py or you may get error.
-pip install -r requirements.txt
-streamlit run app.py
+Vercel serves the Streamlit dashboard through the FastAPI entry point in `server.py`. Import the repository using the FastAPI preset or deploy with `npx vercel deploy --prod`. The threat ledger lasts for the viewer’s Streamlit session. Vercel can close and reconnect the session when the function reaches its configured duration.
 
-Browser will auto-open:
-http://localhost:8501/
+The Python dependencies require [Vercel Large Functions](https://vercel.com/changelog/vercel-functions-can-now-be-up-to-5-gb-in-package-size). For an existing project, set `VERCEL_SUPPORT_LARGE_FUNCTIONS=1` if the build reports the standard bundle-size limit.
 
-3️⃣ Access Code
-sentinel-sec-24
+### Repository structure
 
-📦 Repository Structure
-📦 SentinelSecure
+```text
+SentinelSecure
  ├── app.py                  # Streamlit cyberpunk dashboard UI
- ├── best_threshold.pkl      # Trained XGBoost intrusion model
- ├── explain.py              # SHAP/XAI feature explanation
+ ├── best_threshold.pkl      # Trained stacked intrusion classifier
+ ├── explain.py              # Model feature explanations
  ├── ledger.py               # Hash-chained blockchain logger
- ├── sample_flows.csv        # Demo dataset for judges
+ ├── demo_flows.csv          # Synthetic flows for the demo
  ├── requirements.txt
- └── README.md
+ └── Readme.md
+```
 
 🧩 Key Modules
 Module	Purpose

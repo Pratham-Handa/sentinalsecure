@@ -1,8 +1,12 @@
+from pathlib import Path
+
 import streamlit as st
 import pandas as pd
 import numpy as np
 import joblib
 from streamlit.components.v1 import html
+
+DEMO_CSV = Path(__file__).with_name("demo_flows.csv")
 
 # =========================
 # 0. UI BEAUTIFICATION LAYER
@@ -675,7 +679,7 @@ def load_model():
     Loads the trained model from best_threshold.pkl.
     Assumes this file is in the SAME FOLDER as this app.py.
     """
-    model_path = "best_threshold.pkl"
+    model_path = Path(__file__).with_name("best_threshold.pkl")
     model = joblib.load(model_path)
     return model
 
@@ -904,13 +908,16 @@ page = st.sidebar.radio(
     ["Bulk Analysis", "Attack Playground", "Attack Simulator (what-if)", "Model & Evaluation"]
 )
 
+use_demo_flows = st.sidebar.checkbox("Use synthetic demo flows", value=True)
+threat_chain = st.session_state.setdefault("threat_chain", [])
+
 st.sidebar.markdown(
     """
     <div class="side-info-box">
         <strong>SentinelSecure v0.1</strong><br/><br/>
         • Upload CSVs with the SAME columns as the training data<br/>
         • Model + thresholds are for demo, not production<br/>
-        • Threat ledger is an in-memory, hash-chained audit trail
+        • The hash-chained threat ledger lasts for this session
     </div>
     """,
     unsafe_allow_html=True
@@ -921,6 +928,7 @@ if st.sidebar.button("Logout", use_container_width=True):
     # reset auth flags
     st.session_state["authenticated"] = False
     st.session_state["auth_success"] = False
+    st.session_state.pop("threat_chain", None)
     try:
         st.rerun()
     except Exception:
@@ -942,6 +950,9 @@ if page == "Bulk Analysis":
         help="Use the same schema/columns as the dataset used in the notebook."
     )
 
+    if uploaded_file is None and use_demo_flows:
+        uploaded_file = DEMO_CSV
+
     if uploaded_file is not None:
         try:
             df = pd.read_csv(uploaded_file)
@@ -950,7 +961,7 @@ if page == "Bulk Analysis":
             st.exception(e)
             st.stop()
 
-        st.write("### Preview of uploaded data")
+        st.write("### Flow preview")
         st.dataframe(df.head(), use_container_width=True)
 
         # Tiny neon loader + spinner while running model
@@ -960,7 +971,7 @@ if page == "Bulk Analysis":
             unsafe_allow_html=True
         )
 
-        with st.spinner("Running intrusion detection on uploaded flows..."):
+        with st.spinner("Running intrusion detection..."):
             results = run_model_on_df(df)
 
         loader_placeholder.empty()
@@ -1063,20 +1074,20 @@ if page == "Bulk Analysis":
                             "confidence": float(row_dict["score"]) if "score" in row_dict else None,
                             "features": features_only,
                         }
-                        add_log(entry)
+                        add_log(entry, chain=threat_chain)
                         committed += 1
 
                     st.success(f"✅ Committed {committed} intrusion logs to the in-memory threat ledger.")
                     if verify_chain is not None:
                         st.caption(
                             f"Ledger integrity: "
-                            f"{'✅ valid' if verify_chain() else '⚠️ chain broken (hash mismatch)'}"
+                            f"{'✅ valid' if verify_chain(chain=threat_chain) else '⚠️ chain broken (hash mismatch)'}"
                         )
 
                 # Optional: view the ledger
                 if get_chain_as_list is not None:
                     with st.expander("View current threat ledger (debug view)"):
-                        st.json(get_chain_as_list())
+                        st.json(get_chain_as_list(chain=threat_chain))
             else:
                 st.info("No intrusions detected in this batch to commit to the ledger.")
         else:
@@ -1104,6 +1115,9 @@ elif page == "Attack Playground":
         key="playground_uploader",
         help="Same schema as training dataset. We'll let you pick a row."
     )
+
+    if uploaded_file is None and use_demo_flows:
+        uploaded_file = DEMO_CSV
 
     if uploaded_file is not None:
         try:
@@ -1240,8 +1254,8 @@ elif page == "Attack Playground":
                 "features": flow_dict,
             }
 
-            block = add_log(entry)
-            chain_ok = verify_chain() if verify_chain is not None else None
+            block = add_log(entry, chain=threat_chain)
+            chain_ok = verify_chain(chain=threat_chain) if verify_chain is not None else None
 
             st.json({
                 "block_index": block["index"],
@@ -1282,6 +1296,9 @@ elif page == "Attack Simulator (what-if)":
         help="Use the same schema / columns as the training dataset."
     )
 
+    if uploaded_file is None and use_demo_flows:
+        uploaded_file = DEMO_CSV
+
     if uploaded_file is not None:
         try:
             df_sim = pd.read_csv(uploaded_file)
@@ -1294,7 +1311,7 @@ elif page == "Attack Simulator (what-if)":
             st.warning("The uploaded CSV is empty.")
             st.stop()
 
-        st.write("### Sample of uploaded flows")
+        st.write("### Flow preview")
         st.dataframe(df_sim.head(), use_container_width=True)
 
         # ----- Choose base row -----

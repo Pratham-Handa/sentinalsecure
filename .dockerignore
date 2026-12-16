@@ -29,6 +29,7 @@ Thumbs.db
 
 # Downloads / data dumps
 *.csv
+!demo_flows.csv
 *.zip
 
 # Build artifacts

@@ -1,0 +1,7 @@
+venv/
+.venv/
+__pycache__/
+node_modules/
+Dockerfile
+cybersecure_xgb_binary.pkl
+intrusion_detection_model.pkl
