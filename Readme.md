@@ -62,14 +62,16 @@ Open [the local dashboard](http://localhost:8501) and enter the demo code `senti
 
 Vercel serves the Streamlit dashboard through the FastAPI entry point in `server.py`. Import the repository using the FastAPI preset or deploy with `npx vercel deploy --prod`. The threat ledger lasts for the viewer’s Streamlit session. Vercel can close and reconnect the session when the function reaches its configured duration.
 
-The Python dependencies require [Vercel Large Functions](https://vercel.com/changelog/vercel-functions-can-now-be-up-to-5-gb-in-package-size). For an existing project, set `VERCEL_SUPPORT_LARGE_FUNCTIONS=1` if the build reports the standard bundle-size limit.
+At runtime, the dashboard loads `best_threshold_lite.npz` via the pure-NumPy evaluator in `model_runtime.py` so the deployment stays under Vercel's standard 500 MB Python function bundle limit without bundling `catboost`, `xgboost`, `lightgbm`, `scikit-learn`, or `scipy`. If `best_threshold.pkl` is retrained, regenerate `best_threshold_lite.npz` with `python model_runtime.py`.
 
 ### Repository structure
 
 ```text
 SentinelSecure
  ├── app.py                  # Streamlit cyberpunk dashboard UI
- ├── best_threshold.pkl      # Trained stacked intrusion classifier
+ ├── best_threshold.pkl      # Trained stacked intrusion classifier (source artifact)
+ ├── best_threshold_lite.npz # Exported pure-NumPy ensemble weights for runtime/Vercel
+ ├── model_runtime.py        # Pure-NumPy inference runtime & exporter
  ├── explain.py              # Model feature explanations
  ├── ledger.py               # Hash-chained blockchain logger
  ├── demo_flows.csv          # Synthetic flows for the demo

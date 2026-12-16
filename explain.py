@@ -1,4 +1,4 @@
-# explain.py  (same folder as app.py + best_threshold.pkl)
+# explain.py  (same folder as app.py + best_threshold_lite.npz / best_threshold.pkl)
 
 from pathlib import Path
 
@@ -8,10 +8,11 @@ except Exception:
     pd = None
 
 try:
-    import joblib
+    from model_runtime import load_lite_model
 except Exception:
-    joblib = None
+    load_lite_model = None
 
+LITE_MODEL_PATH = Path(__file__).with_name("best_threshold_lite.npz")
 MODEL_PATH = Path(__file__).with_name("best_threshold.pkl")
 
 model = None
@@ -21,16 +22,17 @@ explainer_init_error = None  # kept for compatibility with app.py
 
 
 # ----------------- Load model -----------------
-if joblib is None:
-    load_error = "joblib not installed - cannot load model."
-else:
-    try:
-        if MODEL_PATH.is_file():
-            model = joblib.load(MODEL_PATH)
-        else:
-            load_error = f"Model file not found at: {MODEL_PATH}"
-    except Exception as e:
-        load_error = f"Could not load model: {e}"
+try:
+    if LITE_MODEL_PATH.is_file() and load_lite_model is not None:
+        model = load_lite_model(LITE_MODEL_PATH)
+    elif MODEL_PATH.is_file():
+        import joblib
+
+        model = joblib.load(MODEL_PATH)
+    else:
+        load_error = f"Model file not found at: {LITE_MODEL_PATH} or {MODEL_PATH}"
+except Exception as e:
+    load_error = f"Could not load model: {e}"
 
 
 # ----------------- KNOWN FEATURE ORDER (from training) -----------------

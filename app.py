@@ -3,8 +3,9 @@ from pathlib import Path
 import streamlit as st
 import pandas as pd
 import numpy as np
-import joblib
 from streamlit.components.v1 import html
+
+from model_runtime import load_lite_model
 
 DEMO_CSV = Path(__file__).with_name("demo_flows.csv")
 
@@ -676,12 +677,17 @@ with col_title:
 @st.cache_resource
 def load_model():
     """
-    Loads the trained model from best_threshold.pkl.
-    Assumes this file is in the SAME FOLDER as this app.py.
+    Loads the trained model from best_threshold_lite.npz (pure-NumPy runtime),
+    falling back to best_threshold.pkl if the lite archive is absent.
     """
+    lite_path = Path(__file__).with_name("best_threshold_lite.npz")
+    if lite_path.is_file():
+        return load_lite_model(lite_path)
+
+    import joblib
+
     model_path = Path(__file__).with_name("best_threshold.pkl")
-    model = joblib.load(model_path)
-    return model
+    return joblib.load(model_path)
 
 try:
     model = load_model()
@@ -692,7 +698,7 @@ try:
         st.session_state["core_loaded_toast_shown"] = True
 
 except Exception as e:
-    st.error("❌ Could not load model. Make sure 'best_threshold.pkl' is in the same folder.")
+    st.error("❌ Could not load model. Make sure 'best_threshold_lite.npz' or 'best_threshold.pkl' is in the same folder.")
     st.exception(e)
     st.stop()
 

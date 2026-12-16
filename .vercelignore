@@ -3,5 +3,6 @@ venv/
 __pycache__/
 node_modules/
 Dockerfile
+best_threshold.pkl
 cybersecure_xgb_binary.pkl
 intrusion_detection_model.pkl

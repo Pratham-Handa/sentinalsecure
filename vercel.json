@@ -3,7 +3,7 @@
   "framework": "fastapi",
   "functions": {
     "server.py": {
-      "includeFiles": "{app.py,best_threshold.pkl,demo_flows.csv,explain.py,ledger.py}",
+      "includeFiles": "{app.py,best_threshold_lite.npz,demo_flows.csv,explain.py,ledger.py,model_runtime.py}",
       "maxDuration": 300
     }
   }
